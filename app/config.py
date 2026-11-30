@@ -122,6 +122,12 @@ NL_PREFIX = "notifynl"
 # deploy), so SQS redelivers it after the visibility timeout instead of the message being lost.
 CELERY_ACK_AFTER_SCAN = {"task_acks_late": True, "task_reject_on_worker_lost": True}
 
+# Exit on a lost broker connection instead of reconnecting in-process, so Kubernetes restarts the worker. Celery's
+# in-process reconnect resets the event-loop hub, and with kombu >= 5.6.1 the new SQS channel then never polls again
+# while the process looks healthy (celery/kombu#2768, still open in kombu 5.7.0). Only the worker consumer reads these
+# two settings; startup keeps retrying. With CELERY_ACK_AFTER_SCAN the scan in flight is redelivered.
+CELERY_FAIL_FAST_ON_BROKER_LOSS = {"broker_connection_retry": False, "broker_connection_retry_on_startup": True}
+
 
 class QueueNamesNL(QueueNames):
     MESSAGEBOX = "messagebox-tasks"
@@ -180,7 +186,7 @@ class ConfigNL(Config):
 
     TIMEZONE = os.getenv("TZ", "Europe/Amsterdam")
 
-    CELERY = {**Config.CELERY, **CELERY_ACK_AFTER_SCAN, "timezone": TIMEZONE}
+    CELERY = {**Config.CELERY, **CELERY_ACK_AFTER_SCAN, **CELERY_FAIL_FAST_ON_BROKER_LOSS, "timezone": TIMEZONE}
 
 
 class DevNL(ConfigNL):
@@ -214,6 +220,7 @@ class DevNL(ConfigNL):
             ),
         },
         **CELERY_ACK_AFTER_SCAN,
+        **CELERY_FAIL_FAST_ON_BROKER_LOSS,
         "timezone": ConfigNL.TIMEZONE,
         "imports": ["app.celery.tasks"],
         "task_queues": [
@@ -243,6 +250,7 @@ class TestNL(ConfigNL):
     CELERY = {
         **Config.CELERY,
         **CELERY_ACK_AFTER_SCAN,
+        **CELERY_FAIL_FAST_ON_BROKER_LOSS,
         "broker_transport_options": {
             key: value for key, value in Config.CELERY["broker_transport_options"].items() if key != "predefined_queues"
         },
@@ -267,6 +275,7 @@ class ProdNL(ConfigNL):
     CELERY = {
         **Config.CELERY,
         **CELERY_ACK_AFTER_SCAN,
+        **CELERY_FAIL_FAST_ON_BROKER_LOSS,
         "broker_transport_options": {
             key: value for key, value in Config.CELERY["broker_transport_options"].items() if key != "predefined_queues"
         },
