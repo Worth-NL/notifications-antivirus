@@ -19,3 +19,12 @@ def test_configs_maps_every_nl_deploy_environment():
 
 def test_configs_does_not_shadow_upstream_development():
     assert configs["development"] is not Development
+
+
+def test_nl_workers_exit_on_broker_connection_loss():
+    # a worker that reconnects in-process stops polling SQS (celery/kombu#2768); Kubernetes restarts it instead
+    for config in (DevNL, TestNL, ProdNL):
+        assert config.CELERY["broker_connection_retry"] is False
+        assert config.CELERY["broker_connection_retry_on_startup"] is True
+        # scans stay acked late, so the scan in flight when a worker exits is redelivered
+        assert config.CELERY["task_acks_late"] is True
