@@ -6,9 +6,8 @@ kombu @ git+https://github.com/celery/kombu.git@860e40a6c904c4d8551577d9f4e8c00f
 Flask-HTTPAuth~=4.8
 
 # Run `make bump-utils` to update to the latest version
-notifications-utils @ git+https://github.com/Worth-NL/notifynl-utils.git@102.0.6
-
-git+https://github.com/alphagov/gds_metrics_python.git@6f1840a57b6fb1ee40b7e84f2f18ec229de8aa72
+# [NOTIFYNL] utils sync branch commit until 103.0.0 is tagged (ADR cross-cutting 0015): repin before merging
+notifications-utils @ git+https://github.com/Worth-NL/notifynl-utils.git@103.0.0
 
 sentry_sdk[flask,celery]==2.35.0
 

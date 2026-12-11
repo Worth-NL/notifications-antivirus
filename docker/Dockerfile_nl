@@ -22,7 +22,7 @@ WORKDIR /home/vcap/app/
 FROM base AS python_build
 
 # uv is only needed to build the venv (and in the test image), not in the production image
-COPY --from=ghcr.io/astral-sh/uv:0.12 /uv /uvx /bin/
+COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /uvx /bin/
 
 RUN echo "Install OS dependencies for python app requirements" && \
     apt-get update && \
